@@ -1,0 +1,259 @@
+{
+  "website": "My Tiny Island Planner",
+  "source_url": "https://my-tiny-island.lockedinforeva289.workers.dev/",
+  "audit_date": "2026-12-28",
+  "screens": [
+    {
+      "id": "landing",
+      "name": "Landing Preview",
+      "purpose": "Interactive Day 1 to Day 365 3D island preview and onboarding entry",
+      "entry_point": "Root URL (/) or Sidebar 'See the whole year'",
+      "exit_point": "'Start my island' button, 'Back to my island', or 'I have a code'"
+    },
+    {
+      "id": "onboarding",
+      "name": "8-Step Onboarding Wizard",
+      "purpose": "Collect name, 2027 identity, obstacles, lighthouse goal, habits, pet, and avatar",
+      "entry_point": "Landing 'Start my island'",
+      "exit_point": "Step 8 'Step onto the island' or Step 1 'Close'"
+    },
+    {
+      "id": "today",
+      "name": "Today Dashboard",
+      "purpose": "Daily habits, water, top 3 tasks, coming up, mood, sleep, and Lock in / Breathe timer",
+      "entry_point": "Default active tab after onboarding; Sidebar/Bottom bar 'Today'",
+      "exit_point": "Sidebar/Bottom bar navigation or tapping 3D island objects"
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "purpose": "Month and hourly Week views, natural-language scheduling, draggable preset chips, reminders",
+      "entry_point": "Sidebar/Bottom bar 'Calendar' or after Quick Add submit",
+      "exit_point": "Sidebar/Bottom bar navigation"
+    },
+    {
+      "id": "goals",
+      "name": "Goals & 2027 Board",
+      "purpose": "8-slice interactive Life Wheel, goal presets, custom goal builder, progress tracking, 2027 board",
+      "entry_point": "Sidebar/Bottom bar 'Goals' or Lighthouse drawer 'Open all goals'",
+      "exit_point": "Sidebar/Bottom bar navigation"
+    },
+    {
+      "id": "my_island",
+      "name": "My Island",
+      "purpose": "12-level progression strip, 6 building status cards, 3D avatar customizer, pet selector, 15-trophy shelf",
+      "entry_point": "Sidebar/Bottom bar 'My island', HUD Level chip, or tapping 3D avatar",
+      "exit_point": "Sidebar/Bottom bar navigation"
+    },
+    {
+      "id": "friends",
+      "name": "Friends (Across the Water)",
+      "purpose": "Friend code exchange, friend rewards, weekly warmth race, island privacy controls",
+      "entry_point": "Sidebar/Bottom bar 'Friends' or HUD 'Hidden' chip",
+      "exit_point": "Sidebar/Bottom bar navigation"
+    },
+    {
+      "id": "my_2027",
+      "name": "My 2027",
+      "purpose": "365-day Jan-Dec warmth heatmap and time-locked letter to December self",
+      "entry_point": "Sidebar 'My 2027' or mobile HUD shortcut chip",
+      "exit_point": "Sidebar/Bottom bar navigation"
+    },
+    {
+      "id": "building_drawer",
+      "name": "Building Interior Slide-Over Drawer (aside#draw)",
+      "purpose": "Themed micro-trackers inside unlocked buildings and friend island warmth cards",
+      "entry_point": "Tapping an unlocked 3D building, friend island, or unlocked building card",
+      "exit_point": "Drawer close button or Escape key"
+    },
+    {
+      "id": "settings",
+      "name": "Settings Modal",
+      "purpose": "Name, theme (Auto/Day/Night), music/SFX toggles, privacy, PWA guide, cross-device sync link, reset/delete",
+      "entry_point": "Sidebar 'Settings' or mobile HUD gear chip",
+      "exit_point": "'Done' button or Escape key"
+    }
+  ],
+  "buildings": [
+    {
+      "id": "home",
+      "name": "Your home",
+      "unlock_level": 2,
+      "unlock_xp": 150,
+      "position": "Front-left lower terrace",
+      "colors": { "walls": ["#fff0da", "#ffd8c0"], "roof": "#e8604c" },
+      "interior_feature": "Linked home habits + 7-day Sleep bar chart",
+      "verified": "Code & share.jpg verified; locked toast verified live at 0 XP"
+    },
+    {
+      "id": "library",
+      "name": "The library",
+      "unlock_level": 5,
+      "unlock_xp": 2500,
+      "position": "Front-center mid terrace",
+      "colors": { "walls": ["#fff3e0", "#ffe7cc"], "roof": "#5b83c9" },
+      "interior_feature": "Linked library habits + interactive Bookshelf (+60 XP/book, Add a book form)",
+      "verified": "Code & share.jpg verified"
+    },
+    {
+      "id": "gym",
+      "name": "The gym",
+      "unlock_level": 5,
+      "unlock_xp": 2500,
+      "position": "Left-middle terrace",
+      "colors": { "walls": ["#bfe3de", "#e2f3ee"], "roof": "#3f9a9a" },
+      "interior_feature": "Linked gym habits + 7-day Mon-Sun interactive workout grid",
+      "verified": "Code & share.jpg verified"
+    },
+    {
+      "id": "cafe",
+      "name": "The café",
+      "unlock_level": 7,
+      "unlock_xp": 7500,
+      "position": "Front-right lower terrace",
+      "colors": { "walls": ["#ffc9b5", "#ffe3cf"], "awning": "#e8604c" },
+      "interior_feature": "Linked café habits + People you checked on pills + Add person form",
+      "verified": "Code & share.jpg verified"
+    },
+    {
+      "id": "sky",
+      "name": "The observatory",
+      "unlock_level": 8,
+      "unlock_xp": 12000,
+      "position": "Upper-right hillside terrace",
+      "colors": { "walls": ["#e4e2f8", "#fff3e0"], "dome": "blue with gold telescope" },
+      "interior_feature": "Linked observatory habits + 28-night starry SVG warmth constellation chart",
+      "verified": "Code & share.jpg verified"
+    },
+    {
+      "id": "money",
+      "name": "The greenhouse",
+      "unlock_level": 9,
+      "unlock_xp": 18000,
+      "position": "Right-middle terrace",
+      "colors": { "walls": ["#d8f0df"], "roof": "translucent curved glass" },
+      "interior_feature": "Linked greenhouse habits + SVG Savings Jar + +$5/+$20/+$50 quick-add buttons",
+      "verified": "Code & share.jpg verified"
+    },
+    {
+      "id": "goal",
+      "name": "The lighthouse",
+      "unlock_level": 10,
+      "unlock_xp": 26000,
+      "position": "Island summit peak",
+      "colors": { "tower": "red and white stripes", "beam": "glowing white" },
+      "interior_feature": "Primary 2027 goal progress ring, interactive milestone checkboxes (+100 XP), link to Goals",
+      "verified": "Code & share.jpg verified"
+    }
+  ],
+  "features": [
+    { "id": "F01", "name": "2027 Year Preview Scrubber", "location": "Landing", "status": "Fully working", "verified": true },
+    { "id": "F02", "name": "8-Step Onboarding Wizard", "location": "Modal", "status": "Partially working", "verified": true },
+    { "id": "F03", "name": "How Your Island Works Guide", "location": "Modal / Settings", "status": "Fully working", "verified": true },
+    { "id": "F04", "name": "24-Hour Free Trial & One-Time Paywall ($4.99/$14)", "location": "Modal / Banner", "status": "Fully working", "verified": true },
+    { "id": "F05", "name": "3D Procedural Three.js Island", "location": "#stage", "status": "Unable to verify", "verified": false, "notes": "WebGL disabled in test browser; verified via world.js and share.jpg" },
+    { "id": "F06", "name": "Today's Warmth Circular Gauge (0-100)", "location": "Island HUD", "status": "Fully working", "verified": true },
+    { "id": "F07", "name": "Day / Night / Auto Theme Switcher", "location": "HUD & Settings", "status": "Fully working", "verified": true },
+    { "id": "F08", "name": "WebAudio Lo-Fi Music & Tap SFX", "location": "HUD & Settings", "status": "Fully working", "verified": true },
+    { "id": "F09", "name": "Daily Habits Checklist & Streaks", "location": "Today", "status": "Fully working", "verified": true },
+    { "id": "F10", "name": "Habit Editor & Custom Habit Builder", "location": "Today -> Edit habits", "status": "Fully working", "verified": true },
+    { "id": "F11", "name": "Water Intake Tracker (0-8 glasses)", "location": "Today", "status": "Fully working", "verified": true },
+    { "id": "F12", "name": "Today's Top 3 Inline Tasks", "location": "Today", "status": "Fully working", "verified": true },
+    { "id": "F13", "name": "Natural-Language Quick Add Scheduler", "location": "Today & Sidebar", "status": "Partially working", "verified": true },
+    { "id": "F14", "name": "5-Level Daily Mood Picker", "location": "Today", "status": "Fully working", "verified": true },
+    { "id": "F15", "name": "Sleep Last Night Slider", "location": "Today", "status": "Fully working", "verified": true },
+    { "id": "F16", "name": "Lock In (25:00) & Breathe (1 min) Timer", "location": "Today", "status": "Partially working", "verified": true },
+    { "id": "F17", "name": "Calendar (Month & Week Views, Drag-and-Drop, Reminders)", "location": "Calendar", "status": "Partially working", "verified": true },
+    { "id": "F18", "name": "Interactive 8-Slice Life Wheel", "location": "Goals", "status": "Fully working", "verified": true },
+    { "id": "F19", "name": "Goals Manager & 2027 Board", "location": "Goals", "status": "Fully working", "verified": true },
+    { "id": "F20", "name": "12-Level Island Progression (0-45,000 XP)", "location": "My island & 3D World", "status": "Fully working", "verified": true },
+    { "id": "F21-F27", "name": "7 Building Interior Micro-Trackers", "location": "aside#draw", "status": "Locked/unavailable", "verified": true, "notes": "Locked at 0 XP in live session; interiors verified in app.js ROOM object" },
+    { "id": "F28", "name": "Avatar Closet & Companion Pet Editor", "location": "My island", "status": "Partially working", "verified": true },
+    { "id": "F29", "name": "Beach Wash-Up Collectibles (6 Gifts)", "location": "3D Beach", "status": "Unable to verify", "verified": false, "notes": "Code verified in app.js GIFT/openBox" },
+    { "id": "F30", "name": "Trophy Shelf (15 Achievements)", "location": "My island", "status": "Fully working", "verified": true },
+    { "id": "F31", "name": "Friends Across the Water & Privacy Controls", "location": "Friends", "status": "Partially working", "verified": true },
+    { "id": "F32", "name": "365-Day Annual Warmth Heatmap", "location": "My 2027", "status": "Fully working", "verified": true },
+    { "id": "F33", "name": "Time-Locked Letter to December You", "location": "My 2027", "status": "Fully working", "verified": true },
+    { "id": "F34", "name": "Share My Day Snapshot Card", "location": "Sidebar / Mobile HUD", "status": "Partially working", "verified": true },
+    { "id": "F35", "name": "Cross-Device Sync (?i=<token>) & Settings", "location": "Settings", "status": "Fully working", "verified": true },
+    { "id": "F36", "name": "General Notes / Daily Journal", "location": "N/A", "status": "Not found", "verified": true },
+    { "id": "F37", "name": "Project / Subject Management", "location": "N/A", "status": "Not found", "verified": true },
+    { "id": "F38", "name": "JSON / CSV File Export & Import", "location": "N/A", "status": "Not found", "verified": true },
+    { "id": "F39", "name": "Coins / Virtual Store Economy", "location": "N/A", "status": "Not found", "verified": true }
+  ],
+  "interactions": [
+    { "action": "Check 2 daily habits", "result": "XP 0->40, Warmth 0->28, streak 0->1, confetti + floating +20 XP", "persisted": true },
+    { "action": "Pour water x2 then decrement", "result": "Water 0->2->1 of 8, +5 XP net, jug animation", "persisted": true },
+    { "action": "Add & check Top 3 task", "result": "Strikethrough, +15 XP, 1 of 3 completed", "persisted": true },
+    { "action": "Quick Add 'Coffee with Sam tomorrow at 6pm'", "result": "Parsed to Sat Jan 2 2027 at 6pm, added to Calendar & Coming up", "persisted": true },
+    { "action": "Select Mood 'Good'", "result": "+5 XP, +4 warmth, highlighted smiley", "persisted": true },
+    { "action": "Set Sleep slider to 7.5 hours", "result": "+10 XP, +8 warmth, yellow moon fill", "persisted": true },
+    { "action": "Start & pause Lock in timer", "result": "Counted 25:00 -> 24:51, no Reset button", "persisted": false },
+    { "action": "Click Life Wheel slice 'Body'", "result": "Body set to 8, center average updated ? -> 8.0", "persisted": true },
+    { "action": "Add preset goal 'Read 12 books' & click +1", "result": "Progress 0% -> 8% (1 of 12 books), shown on 2027 board", "persisted": true },
+    { "action": "Click locked building 'Your home' at 0 XP", "result": "Toast: 'Keep doing habits. Each one gives you XP.'", "persisted": true }
+  ],
+  "navigation": [
+    { "from": "Landing", "to": "8-Step Onboarding", "trigger": "Start my island" },
+    { "from": "8-Step Onboarding", "to": "Today Dashboard", "trigger": "Step onto the island" },
+    { "from": "Main Shell", "to": "Today | Calendar | Goals | My island | Friends | My 2027", "trigger": "Desktop nav.side or Mobile nav.tabs" },
+    { "from": "3D Island / My island", "to": "Building Interior Drawer (aside#draw)", "trigger": "Tap unlocked building" },
+    { "from": "Main Shell", "to": "Landing Preview", "trigger": "Sidebar 'See the whole year'" }
+  ],
+  "design_system": {
+    "fonts": [
+      { "family": "YS", "file": "ys.woff2", "role": "Display serif for headings and large numbers" },
+      { "family": "Fig", "file": "fig.woff2", "weight": "300 900", "role": "Variable geometric sans-serif for UI body and controls" }
+    ],
+    "themes": {
+      "night_cold": { "bg": "#0b1220", "card": "#141e30", "in": "#1f2c42", "ink": "#eef3fb", "mut": "#9fb0c8", "acc": "#8ec5ff", "gold": "#ffd15c", "hot": "#ff8a5c" },
+      "day_warm": { "bg": "#fdf1de", "card": "#fffdf8", "in": "#fbecd2", "ink": "#3b2433", "mut": "#8b6c70", "acc": "#ee6a42", "gold": "#ffd15c", "hot": "#ff8a5c" },
+      "dawn": { "bg": "#1d1838", "card": "#2a2350", "in": "#393066", "ink": "#f6f1ff", "mut": "#b6aadb", "acc": "#b9a2ff" },
+      "glow": { "bg": "#34226a", "card": "#453085", "in": "#5842a0", "ink": "#fffaf0", "mut": "#cfc0f3", "acc": "#ffd15c" }
+    }
+  },
+  "animations": [
+    "CSS @keyframes: bk, br, bu, dg, gpf, gxp, gz, ic, ld, nod, pop, psp, st, up, wg, wv",
+    "SVG stroke-dashoffset warmth ring transition (0.8s)",
+    "Confetti burst and floating +XP labels on task/habit completion",
+    "3D procedural GLSL water waves, falling snow, snow-melt shader (uSnow/uCold), windmill, Ferris wheel, lighthouse beam, pet hop/run, avatar wave, spring building pop-in",
+    "Honors prefers-reduced-motion: reduce"
+  ],
+  "storage_findings": {
+    "local_storage_keys": [
+      "locked-in-island-v2",
+      "locked-in-island-v2-before",
+      "tiny-island-answers",
+      "tiny-island-pass"
+    ],
+    "indexed_db": false,
+    "session_storage": false,
+    "cloud_sync": "Optional POST /api/save via personal URL token (?i=<token>)",
+    "reset_parameter": "?new clears all 4 localStorage keys"
+  },
+  "responsive_findings": {
+    "breakpoints": ["<=1180px (laptop)", "<=860px (tablet/mobile)", "<=700px", "<=560px (compact mobile)", "<=900px height", "<=720px height & <=560px width"],
+    "mobile_adaptations": [
+      "Left sidebar hides at <=860px; bottom tab bar activates",
+      "3D stage compacts to 54dvh (min-height 370px)",
+      "Desktop XP chip and hint pill hide; mobile .ph chips appear for My 2027, Share, Settings",
+      "Inputs enforce font-size: 16px to prevent iOS auto-zoom",
+      "Calendar cells collapse to compact 6px colored bars at <=560px"
+    ]
+  },
+  "technical_findings": {
+    "hosting": "Cloudflare Workers",
+    "framework": "Vanilla ES6+ JavaScript (no React/Vue/Angular)",
+    "rendering_3d": "Three.js (MIT 2010-2021 build), 100% procedural geometries + custom GLSL shaders, zero external .glb/.gltf files",
+    "audio": "Procedural WebAudio API lo-fi music & SFX synthesizer",
+    "pwa": "app.webmanifest (standalone, icon-192.png, icon-512.png)",
+    "api_endpoints": ["/api/save", "/api/draft", "/api/unlock", "/api/claim", "/api/deal", "/api/me", "/api/bye", "/api/count"]
+  },
+  "unverified_items": [
+    "Live interactive 3D WebGL orbit/zoom/raycast clicking in browser (WebGL was disabled in the remote browser environment; verified via world.js and official share.jpg)",
+    "Live clicking into unlocked building interiors (all 6 buildings start locked at 0 XP on Day 1; interior UIs verified via app.js ROOM definitions)",
+    "Live peer-to-peer friend code pairing (no second friend code available)",
+    "Post-click locked state of 'Seal it' on My 2027 letter (intentionally not clicked to avoid locking until Dec 31)",
+    "Automated live browser PNG screenshot export (remote cloud browser cannot write PNGs to workspace and local raw Chromium CLI is restricted in sandbox; official rendered 3D site assets share.jpg, icon-192.png, and icon-512.png are included in SCREENSHOTS.zip)"
+  ]
+}

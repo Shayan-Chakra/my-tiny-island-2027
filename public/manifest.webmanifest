@@ -1,0 +1,25 @@
+{
+  "name": "My Tiny Island — Shayan's 2027 Planner",
+  "short_name": "Tiny Island",
+  "description": "Shayan's 2027 Personal Life Planner — 3D gamified island, daily warmth, MSc Digital Forensics, SQLiteVerify research, Banking prep, and Cybersecurity career pipeline.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0b1220",
+  "background_color": "#0b1220",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

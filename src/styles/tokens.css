@@ -1,0 +1,89 @@
+:root {
+  color-scheme: dark;
+
+  /* Typography */
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+  --font-sans: 'Figtree Variable', 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Cold / Night Theme (Default) */
+  --bg: #0b1220;
+  --card: #141e30;
+  --in: #1f2c42;
+  --ink: #eef3fb;
+  --mut: #9fb0c8;
+  --acc: #8ec5ff;
+  --on: #07121f;
+  --gold: #ffd15c;
+  --hot: #ff8a5c;
+  --line: #ffffff12;
+  --sh: 0 10px 34px #02060f66;
+
+  /* Accessible high-opacity modal/drawer backdrops (prevents underlying text bleed-through) */
+  --backdrop: rgba(4, 8, 18, 0.86);
+  --chip-bg: rgba(11, 18, 32, 0.76);
+  --chip-border: rgba(255, 255, 255, 0.16);
+
+  /* Semantic accents */
+  --ok: #5be0a5;
+  --warn: #ffd15c;
+  --err: #ff7a7a;
+
+  /* Geometry */
+  --r-card: 24px;
+  --r-in: 16px;
+  --r-pill: 999px;
+}
+
+body.warm {
+  color-scheme: light;
+  --bg: #fdf1de;
+  --card: #fffdf8;
+  --in: #fbecd2;
+  --ink: #3b2433;
+  --mut: #8b6c70;
+  --acc: #ee6a42;
+  --on: #ffffff;
+  --gold: #ffd15c;
+  --hot: #ff8a5c;
+  --line: #3b243310;
+  --sh: 0 10px 34px #d08a4a26;
+  --backdrop: rgba(34, 20, 28, 0.74);
+  --chip-bg: rgba(255, 253, 248, 0.88);
+  --chip-border: rgba(59, 36, 51, 0.14);
+}
+
+body.dawn {
+  color-scheme: dark;
+  --bg: #1d1838;
+  --card: #2a2350;
+  --in: #393066;
+  --ink: #f6f1ff;
+  --mut: #b6aadb;
+  --acc: #b9a2ff;
+  --on: #1d1838;
+  --gold: #ffd15c;
+  --hot: #ff8a5c;
+  --line: #ffffff14;
+  --sh: 0 10px 34px #0a061f66;
+  --backdrop: rgba(14, 10, 32, 0.86);
+  --chip-bg: rgba(29, 24, 56, 0.8);
+  --chip-border: rgba(255, 255, 255, 0.16);
+}
+
+body.glow {
+  color-scheme: dark;
+  --bg: #34226a;
+  --card: #453085;
+  --in: #5842a0;
+  --ink: #fffaf0;
+  --mut: #cfc0f3;
+  --acc: #ffd15c;
+  --on: #34226a;
+  --gold: #ffd15c;
+  --hot: #ff8a5c;
+  --line: #ffffff1a;
+  --sh: 0 12px 38px #1a0d4266;
+  --backdrop: rgba(24, 14, 54, 0.86);
+  --chip-bg: rgba(52, 34, 106, 0.8);
+  --chip-border: rgba(255, 255, 255, 0.18);
+}
