@@ -515,6 +515,11 @@ export interface RoutineBlock {
   editable: boolean;
   daysOfWeek?: number[]; // 0..6, omit for all days
   notes?: string;
+  collegeType?: 'class' | 'research' | 'seminar';
+  attendanceReminder?: string;
+  isMilestone?: boolean;
+  isOvernight?: boolean;
+  fixed?: boolean;
 }
 
 export interface RoutineConflict {
@@ -531,6 +536,8 @@ export interface RoutineState {
   stageABlocks: RoutineBlock[];
   stageBBlocks: RoutineBlock[];
   overridesByDate: Record<string, RoutineBlock[]>;
+  stageBTemplateVersion?: number;
+  stageBUpdateAvailable?: boolean;
 }
 
 export interface JournalEntry {

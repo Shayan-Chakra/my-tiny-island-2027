@@ -193,8 +193,9 @@ export function formatTime12h(hhmm: string): string {
   const h = Number(hStr);
   const m = Number(mStr);
   if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const normH = h === 24 ? 0 : h;
+  const suffix = normH >= 12 ? 'PM' : 'AM';
+  const h12 = normH % 12 === 0 ? 12 : normH % 12;
   return `${h12}:${pad2(m)} ${suffix}`;
 }
 
@@ -219,21 +220,48 @@ export function minutesToTimeString(totalMinutes: number): string {
   return `${pad2(h)}:${pad2(m)}`;
 }
 
+export function getRoutineBlockSpan(block: RoutineBlock): { startMin: number; endMin: number } {
+  if (block.isMilestone && block.startTime === '00:00' && block.endTime === '00:00') {
+    return { startMin: 1440, endMin: 1440 };
+  }
+
+  const startMin = timeStringToMinutes(block.startTime);
+  const rawEnd = block.endTime === '24:00' ? 1440 : timeStringToMinutes(block.endTime);
+
+  let endMin: number;
+  if (block.endTime === '24:00' || (block.endTime === '00:00' && startMin > 0)) {
+    endMin = 1440;
+  } else if (rawEnd < startMin || (block.isOvernight && rawEnd <= startMin)) {
+    endMin = rawEnd + 1440;
+  } else {
+    endMin = rawEnd;
+  }
+
+  return { startMin, endMin };
+}
+
+export function compareRoutineBlocks(a: RoutineBlock, b: RoutineBlock): number {
+  const spanA = getRoutineBlockSpan(a);
+  const spanB = getRoutineBlockSpan(b);
+  if (spanA.startMin !== spanB.startMin) {
+    return spanA.startMin - spanB.startMin;
+  }
+  return spanA.endMin - spanB.endMin;
+}
+
 export function detectRoutineConflicts(blocks: RoutineBlock[]): RoutineConflict[] {
-  const sorted = [...blocks].sort(
-    (a, b) => timeStringToMinutes(a.startTime) - timeStringToMinutes(b.startTime)
-  );
+  const sorted = [...blocks].sort(compareRoutineBlocks);
   const conflicts: RoutineConflict[] = [];
 
   for (let i = 0; i < sorted.length; i++) {
     const a = sorted[i];
-    const aStart = timeStringToMinutes(a.startTime);
-    const aEnd = timeStringToMinutes(a.endTime);
+    const { startMin: aStart, endMin: aEnd } = getRoutineBlockSpan(a);
+    if (aEnd <= aStart) continue;
 
     for (let j = i + 1; j < sorted.length; j++) {
       const b = sorted[j];
-      const bStart = timeStringToMinutes(b.startTime);
-      const bEnd = timeStringToMinutes(b.endTime);
+      const { startMin: bStart, endMin: bEnd } = getRoutineBlockSpan(b);
+      if (bEnd <= bStart) continue;
 
       if (bStart >= aEnd) break;
 

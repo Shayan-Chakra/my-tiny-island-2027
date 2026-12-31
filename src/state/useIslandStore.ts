@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { audioEngine } from '../services/audio';
-import { createInitialIslandState, generateFriendCode } from '../storage/defaults';
+import {
+  STAGE_B_TEMPLATE_VERSION,
+  createDefaultStageBBlocks,
+  createInitialIslandState,
+  generateFriendCode,
+} from '../storage/defaults';
 import { clearIndexedDbSnapshots, saveSnapshotToIndexedDb } from '../storage/indexedDb';
 import {
   clearAllPlannerStorage,
@@ -47,7 +52,9 @@ import type {
   XpLedgerEntry,
 } from '../types/island';
 import {
+  compareRoutineBlocks,
   detectRoutineConflicts,
+  getDayOfWeek,
   getKolkataDateKey,
   getKolkataParts,
   isStageB,
@@ -309,6 +316,8 @@ export interface IslandStore extends IslandState {
   // Routine, Journal, Notes, Letter & Settings
   upsertRoutineBlock: (stage: 'A' | 'B', block: Omit<RoutineBlock, 'id'> & { id?: string }) => void;
   deleteRoutineBlock: (stage: 'A' | 'B', id: string) => void;
+  applyUpdatedStageBTemplate: () => void;
+  dismissStageBUpdate: () => void;
   addJournalEntry: (entry: Omit<JournalEntry, 'id' | 'createdAt' | 'updatedAt'>) => string;
   updateJournalEntry: (id: string, patch: Partial<JournalEntry>) => void;
   deleteJournalEntry: (id: string) => void;
@@ -425,16 +434,26 @@ export const useIslandStore = create<IslandStore>((set, get) => {
     getTodayRoutineBlocks: (dateKey) => {
       const s = get();
       const key = dateKey ?? s.today.dateKey;
-      if (s.routine.overridesByDate[key]) {
-        return s.routine.overridesByDate[key];
-      }
-      return isStageB(key, s.routine.stageAEndDate)
-        ? s.routine.stageBBlocks
-        : s.routine.stageABlocks;
+      const source = s.routine.overridesByDate[key]
+        ? s.routine.overridesByDate[key]
+        : isStageB(key, s.routine.stageAEndDate)
+          ? s.routine.stageBBlocks
+          : s.routine.stageABlocks;
+      const dow = getDayOfWeek(key);
+      return source
+        .filter(
+          (block) =>
+            !block.daysOfWeek ||
+            block.daysOfWeek.length === 0 ||
+            block.daysOfWeek.includes(dow)
+        )
+        .sort(compareRoutineBlocks);
     },
 
     getTodayRoutineConflicts: (dateKey) => {
-      const blocks = get().getTodayRoutineBlocks(dateKey);
+      const blocks = get()
+        .getTodayRoutineBlocks(dateKey)
+        .filter((b) => !b.title.startsWith('[DISABLED] '));
       return detectRoutineConflicts(blocks);
     },
 
@@ -1934,6 +1953,26 @@ export const useIslandStore = create<IslandStore>((set, get) => {
           },
         };
       }),
+
+    applyUpdatedStageBTemplate: () =>
+      commit((s) => ({
+        ...s,
+        routine: {
+          ...s.routine,
+          stageBBlocks: createDefaultStageBBlocks(),
+          stageBTemplateVersion: STAGE_B_TEMPLATE_VERSION,
+          stageBUpdateAvailable: false,
+        },
+      })),
+
+    dismissStageBUpdate: () =>
+      commit((s) => ({
+        ...s,
+        routine: {
+          ...s.routine,
+          stageBUpdateAvailable: false,
+        },
+      })),
 
     addJournalEntry: (entry) => {
       const id = uid('jrn');

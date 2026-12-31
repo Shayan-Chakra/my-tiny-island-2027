@@ -1,6 +1,11 @@
 import { SCHEMA_VERSION, type IslandState, type Top3Task } from '../types/island';
 import { getLevelForXp } from '../utils/xp';
-import { createInitialIslandState } from './defaults';
+import {
+  STAGE_B_TEMPLATE_VERSION,
+  createDefaultStageBBlocks,
+  createInitialIslandState,
+  isLegacyDefaultStageBBlocks,
+} from './defaults';
 
 function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
@@ -58,6 +63,37 @@ export function migrateIslandState(raw: unknown, now: Date = new Date()): Island
     : base.progression.xp;
 
   const rawFocus = isRecord(rawToday.focusTimer) ? rawToday.focusTimer : {};
+
+  const rawTemplateVersion =
+    typeof rawRoutine.stageBTemplateVersion === 'number'
+      ? rawRoutine.stageBTemplateVersion
+      : 0;
+  const hasRawStageB = Array.isArray(rawRoutine.stageBBlocks);
+
+  let migratedStageBBlocks = base.routine.stageBBlocks;
+  let stageBTemplateVersion = STAGE_B_TEMPLATE_VERSION;
+  let stageBUpdateAvailable = false;
+
+  if (rawTemplateVersion >= STAGE_B_TEMPLATE_VERSION) {
+    migratedStageBBlocks = hasRawStageB
+      ? (rawRoutine.stageBBlocks as IslandState['routine']['stageBBlocks'])
+      : base.routine.stageBBlocks;
+    stageBTemplateVersion = rawTemplateVersion;
+    stageBUpdateAvailable = Boolean(rawRoutine.stageBUpdateAvailable);
+  } else if (
+    !hasRawStageB ||
+    isLegacyDefaultStageBBlocks(
+      rawRoutine.stageBBlocks as IslandState['routine']['stageBBlocks']
+    )
+  ) {
+    migratedStageBBlocks = createDefaultStageBBlocks();
+    stageBTemplateVersion = STAGE_B_TEMPLATE_VERSION;
+    stageBUpdateAvailable = false;
+  } else {
+    migratedStageBBlocks = rawRoutine.stageBBlocks as IslandState['routine']['stageBBlocks'];
+    stageBTemplateVersion = STAGE_B_TEMPLATE_VERSION;
+    stageBUpdateAvailable = true;
+  }
 
   const migrated: IslandState = {
     schemaVersion: SCHEMA_VERSION,
@@ -225,12 +261,12 @@ export function migrateIslandState(raw: unknown, now: Date = new Date()): Island
       stageABlocks: Array.isArray(rawRoutine.stageABlocks)
         ? (rawRoutine.stageABlocks as IslandState['routine']['stageABlocks'])
         : base.routine.stageABlocks,
-      stageBBlocks: Array.isArray(rawRoutine.stageBBlocks)
-        ? (rawRoutine.stageBBlocks as IslandState['routine']['stageBBlocks'])
-        : base.routine.stageBBlocks,
+      stageBBlocks: migratedStageBBlocks,
       overridesByDate: isRecord(rawRoutine.overridesByDate)
         ? (rawRoutine.overridesByDate as IslandState['routine']['overridesByDate'])
         : base.routine.overridesByDate,
+      stageBTemplateVersion,
+      stageBUpdateAvailable,
     },
     journal: Array.isArray(raw.journal) ? (raw.journal as IslandState['journal']) : base.journal,
     notes: Array.isArray(raw.notes) ? (raw.notes as IslandState['notes']) : base.notes,

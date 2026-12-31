@@ -15,7 +15,15 @@ import {
   importBackupJson,
   previewBackupJson,
 } from '../storage/backup';
-import { createInitialIslandState } from '../storage/defaults';
+import {
+  RESEARCH_ATTENDANCE_REMINDER,
+  STAGE_B_BANKING_SUBJECTS,
+  STAGE_B_TEMPLATE_VERSION,
+  createDefaultStageABlocks,
+  createDefaultStageBBlocks,
+  createInitialIslandState,
+  isLegacyDefaultStageBBlocks,
+} from '../storage/defaults';
 import {
   STORAGE_KEYS,
   readBackupBeforeOverwrite,
@@ -24,8 +32,15 @@ import {
 import { migrateIslandState } from '../storage/migrations';
 import { checkAndRollover } from '../storage/rollover';
 import { useIslandStore } from '../state/useIslandStore';
-import { JOB_PIPELINE_STAGES, SCHEMA_VERSION } from '../types/island';
-import { detectRoutineConflicts, isStageB } from '../utils/date';
+import { JOB_PIPELINE_STAGES, SCHEMA_VERSION, type RoutineBlock } from '../types/island';
+import {
+  compareRoutineBlocks,
+  detectRoutineConflicts,
+  formatTime12h,
+  getDayOfWeek,
+  getRoutineBlockSpan,
+  isStageB,
+} from '../utils/date';
 import { parseNaturalEvent } from '../utils/nlp';
 import { computeWarmth } from '../utils/warmth';
 import {
@@ -559,9 +574,11 @@ describe('Comprehensive Functional & Persistence Integration Suite', () => {
     const stageABlocks = store.getTodayRoutineBlocks('2027-01-10');
     const stageBBlocks = store.getTodayRoutineBlocks('2027-01-20');
     expect(stageABlocks.some((b) => b.category === 'college')).toBe(false);
+    expect(stageABlocks.some((b) => b.startTime === '15:30' && b.endTime === '17:00')).toBe(true);
+    expect(stageABlocks.some((b) => b.startTime === '19:30' && b.endTime === '20:00')).toBe(true);
     expect(stageBBlocks.some((b) => b.category === 'college')).toBe(true);
-    expect(stageBBlocks.some((b) => b.startTime === '15:30' && b.endTime === '17:00')).toBe(true);
-    expect(stageBBlocks.some((b) => b.startTime === '19:30' && b.endTime === '20:00')).toBe(true);
+    expect(stageBBlocks.some((b) => b.startTime === '15:45' && b.endTime === '17:00')).toBe(true);
+    expect(stageBBlocks.some((b) => b.startTime === '22:00' && b.endTime === '23:00')).toBe(true);
 
     // Default blocks have 0 conflicts
     expect(detectRoutineConflicts(stageABlocks)).toHaveLength(0);
@@ -642,5 +659,529 @@ describe('Comprehensive Functional & Persistence Integration Suite', () => {
 
     const roll2 = checkAndRollover(roll1.state, new Date('2027-01-06T18:00:00+05:30'));
     expect(roll2.rolledOver).toBe(false);
+  });
+});
+
+describe('Updated Stage B College Routine & Migration Suite', () => {
+  const FIXED_NOW = new Date('2026-12-31T10:00:00Z'); // Dec 31, 2026 15:30 IST
+
+  const LEGACY_STAGE_B_BLOCKS: RoutineBlock[] = [
+    {
+      id: 'rb-1',
+      title: 'MSc Digital Forensics Classes & Practicals',
+      startTime: '10:00',
+      endTime: '15:00',
+      category: 'college',
+      editable: true,
+      daysOfWeek: [1, 2, 3, 4, 5],
+    },
+    {
+      id: 'rb-2',
+      title: 'Afternoon Rest & Decompress',
+      startTime: '15:30',
+      endTime: '17:00',
+      category: 'rest',
+      editable: true,
+    },
+    {
+      id: 'rb-3',
+      title: 'SQLiteVerify Research Session',
+      startTime: '17:15',
+      endTime: '18:30',
+      category: 'research',
+      editable: true,
+    },
+    {
+      id: 'rb-4',
+      title: 'Banking Exam Study (60m Target)',
+      startTime: '18:30',
+      endTime: '19:30',
+      category: 'banking',
+      editable: true,
+    },
+    {
+      id: 'rb-5',
+      title: 'Dinner Break',
+      startTime: '19:30',
+      endTime: '20:00',
+      category: 'dinner',
+      editable: true,
+    },
+    {
+      id: 'rb-6',
+      title: 'Career Prep / Job Pipeline / Lab Practice',
+      startTime: '20:30',
+      endTime: '21:30',
+      category: 'career',
+      editable: true,
+    },
+  ];
+
+  type ExpectedSlot = [
+    start: string,
+    end: string,
+    title: string,
+    category: RoutineBlock['category'],
+    collegeType?: RoutineBlock['collegeType'],
+  ];
+
+  const MORNING_FIXED: ExpectedSlot[] = [
+    ['06:15', '06:30', 'Wake Up', 'habit'],
+    ['06:30', '07:30', 'Gym / Exercise', 'habit'],
+    ['07:30', '08:00', 'Freshen Up + Breakfast', 'habit'],
+  ];
+
+  const NIGHT_FIXED: ExpectedSlot[] = [
+    ['22:00', '23:00', 'Dinner + Miscellaneous Work', 'dinner'],
+    ['23:00', '00:00', 'Partner Call', 'other'],
+    ['00:00', '00:00', 'Sleep', 'rest'],
+  ];
+
+  const EXPECTED_WEEK_SLOTS: Record<number, ExpectedSlot[]> = {
+    // Monday
+    1: [
+      ...MORNING_FIXED,
+      ['08:00', '08:45', 'Banking Awareness', 'banking'],
+      ['08:45', '09:00', 'Travel to College', 'other'],
+      ['09:00', '09:50', 'COLLEGE — FAO/CRCAI Class', 'college', 'class'],
+      ['09:50', '10:45', 'College Gap — Break / Independent Study', 'other'],
+      ['10:45', '11:00', 'Research Attendance Buffer', 'other'],
+      ['11:00', '11:55', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['11:55', '12:00', 'Short Break', 'rest'],
+      ['12:00', '12:50', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['12:50', '13:40', 'Lunch', 'dinner'],
+      ['13:40', '14:35', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['14:35', '14:40', 'Short Break', 'rest'],
+      ['14:40', '15:30', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['15:30', '15:45', 'Return to PG', 'other'],
+      ['15:45', '17:00', 'Afternoon Rest', 'rest'],
+      ['17:15', '18:15', 'Cybersecurity Preparation', 'career'],
+      ['18:15', '19:00', 'TryHackMe Lab', 'career'],
+      ['19:00', '19:45', 'Quant Practice', 'banking'],
+      ['19:45', '20:30', 'English Practice', 'banking'],
+      ['20:30', '21:15', 'Banking Awareness', 'banking'],
+      ['21:15', '22:00', 'Reasoning Practice', 'banking'],
+      ...NIGHT_FIXED,
+    ],
+    // Tuesday
+    2: [
+      ...MORNING_FIXED,
+      ['08:00', '09:00', 'Banking Mock Test', 'banking'],
+      ['09:00', '09:45', 'Mock Test Analysis', 'banking'],
+      ['09:45', '11:00', 'Preparation + Travel', 'other'],
+      ['11:00', '11:55', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['11:55', '12:00', 'Short Break', 'rest'],
+      ['12:00', '12:50', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['12:50', '13:40', 'Lunch', 'dinner'],
+      ['13:40', '14:35', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['14:35', '14:40', 'Short Break', 'rest'],
+      ['14:40', '15:30', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['15:30', '15:40', 'Transition to Class', 'other'],
+      ['15:40', '16:30', 'COLLEGE — FAO/CRCAI Class', 'college', 'class'],
+      ['16:30', '16:45', 'Return to PG', 'other'],
+      ['16:45', '17:30', 'Rest', 'rest'],
+      ['17:30', '18:15', 'Cybersecurity Preparation', 'career'],
+      ['18:15', '19:00', 'TryHackMe Lab', 'career'],
+      ['19:00', '19:45', 'Quant Practice', 'banking'],
+      ['19:45', '20:30', 'English Practice', 'banking'],
+      ['20:30', '21:15', 'Banking Awareness', 'banking'],
+      ['21:15', '22:00', 'Reasoning Practice', 'banking'],
+      ...NIGHT_FIXED,
+    ],
+    // Wednesday
+    3: [
+      ...MORNING_FIXED,
+      ['08:00', '09:30', 'Reasoning Preparation', 'banking'],
+      ['09:30', '10:15', 'English Practice', 'banking'],
+      ['10:15', '11:00', 'Preparation + Travel', 'other'],
+      ['11:00', '11:55', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['11:55', '12:00', 'Short Break', 'rest'],
+      ['12:00', '12:50', 'COLLEGE — FAO/CRCAI Class', 'college', 'class'],
+      ['12:50', '13:40', 'Lunch', 'dinner'],
+      ['13:40', '14:35', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['14:35', '14:40', 'Short Break', 'rest'],
+      ['14:40', '15:30', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['15:30', '15:45', 'Return to PG', 'other'],
+      ['15:45', '17:00', 'Rest', 'rest'],
+      ['17:15', '18:15', 'Cybersecurity Preparation', 'career'],
+      ['18:15', '19:00', 'TryHackMe Lab', 'career'],
+      ['19:00', '19:45', 'Quant Practice', 'banking'],
+      ['19:45', '20:30', 'English Practice', 'banking'],
+      ['20:30', '21:15', 'Banking Awareness', 'banking'],
+      ['21:15', '22:00', 'Reasoning Practice', 'banking'],
+      ...NIGHT_FIXED,
+    ],
+    // Thursday
+    4: [
+      ...MORNING_FIXED,
+      ['08:00', '09:30', 'Quant Preparation', 'banking'],
+      ['09:30', '10:15', 'Banking Awareness', 'banking'],
+      ['10:15', '11:00', 'Preparation + Travel', 'other'],
+      ['11:00', '11:55', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['11:55', '12:00', 'Short Break', 'rest'],
+      ['12:00', '12:50', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['12:50', '13:40', 'Lunch', 'dinner'],
+      ['13:40', '14:35', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['14:35', '14:40', 'Short Break', 'rest'],
+      ['14:40', '15:30', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['15:30', '15:45', 'Return to PG', 'other'],
+      ['15:45', '17:00', 'Rest', 'rest'],
+      ['17:15', '18:15', 'Cybersecurity Preparation', 'career'],
+      ['18:15', '19:00', 'TryHackMe Lab', 'career'],
+      ['19:00', '19:45', 'Quant Practice', 'banking'],
+      ['19:45', '20:30', 'English Practice', 'banking'],
+      ['20:30', '21:15', 'Banking Awareness', 'banking'],
+      ['21:15', '22:00', 'Reasoning Practice', 'banking'],
+      ...NIGHT_FIXED,
+    ],
+    // Friday
+    5: [
+      ...MORNING_FIXED,
+      ['08:00', '09:30', 'English Preparation', 'banking'],
+      ['09:30', '10:00', 'Travel', 'other'],
+      ['10:00', '11:25', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['11:25', '11:30', 'Short Break', 'rest'],
+      ['11:30', '12:50', 'COLLEGE — SQLiteVerify Research', 'research', 'research'],
+      ['12:50', '13:40', 'Lunch', 'dinner'],
+      ['13:40', '14:40', 'Banking Mock Test', 'banking'],
+      ['14:40', '15:25', 'Mock Test Analysis', 'banking'],
+      ['15:25', '15:40', 'Preparation for Class', 'other'],
+      ['15:40', '16:30', 'COLLEGE — FAO/CRCAI Class', 'college', 'class'],
+      ['16:30', '16:45', 'Return to PG', 'other'],
+      ['16:45', '17:30', 'Rest', 'rest'],
+      ['17:30', '18:15', 'Cybersecurity Preparation', 'career'],
+      ['18:15', '19:00', 'TryHackMe Lab', 'career'],
+      ['19:00', '19:45', 'Quant Practice', 'banking'],
+      ['19:45', '20:30', 'English Practice', 'banking'],
+      ['20:30', '21:15', 'Banking Awareness', 'banking'],
+      ['21:15', '22:00', 'Reasoning Practice', 'banking'],
+      ...NIGHT_FIXED,
+    ],
+    // Saturday
+    6: [
+      ...MORNING_FIXED,
+      ['08:00', '09:00', 'Travel + College Preparation', 'other'],
+      ['09:00', '10:20', 'COLLEGE — Seminar', 'college', 'seminar'],
+      ['10:20', '10:30', 'Break', 'rest'],
+      ['10:30', '11:50', 'COLLEGE — Seminar', 'college', 'seminar'],
+      ['11:50', '12:00', 'Break', 'rest'],
+      ['12:00', '12:50', 'COLLEGE — Seminar', 'college', 'seminar'],
+      ['12:50', '13:40', 'Lunch', 'dinner'],
+      ['13:40', '13:55', 'Return to PG', 'other'],
+      ['13:55', '14:55', 'Banking Mock Test', 'banking'],
+      ['14:55', '15:40', 'Mock Test Analysis', 'banking'],
+      ['15:40', '17:00', 'Rest', 'rest'],
+      ['17:15', '18:15', 'Cybersecurity Preparation', 'career'],
+      ['18:15', '19:00', 'TryHackMe Lab', 'career'],
+      ['19:00', '19:45', 'Quant Practice', 'banking'],
+      ['19:45', '20:30', 'English Practice', 'banking'],
+      ['20:30', '21:15', 'Banking Awareness', 'banking'],
+      ['21:15', '22:00', 'Reasoning Practice', 'banking'],
+      ...NIGHT_FIXED,
+    ],
+    // Sunday
+    0: [
+      ...MORNING_FIXED,
+      ['08:00', '09:30', 'Quant Preparation', 'banking'],
+      ['09:30', '11:00', 'Reasoning Preparation', 'banking'],
+      ['11:00', '12:30', 'English Preparation', 'banking'],
+      ['12:30', '13:30', 'Bath + Lunch', 'dinner'],
+      ['13:30', '14:30', 'Banking Mock Test', 'banking'],
+      ['14:30', '15:30', 'Banking Awareness', 'banking'],
+      ['15:30', '17:00', 'Rest', 'rest'],
+      ['17:15', '18:15', 'Cybersecurity Preparation', 'career'],
+      ['18:15', '19:00', 'TryHackMe Lab', 'career'],
+      ['19:00', '19:45', 'Quant Practice', 'banking'],
+      ['19:45', '20:30', 'English Practice', 'banking'],
+      ['20:30', '21:15', 'Banking Awareness', 'banking'],
+      ['21:15', '22:00', 'Reasoning Practice', 'banking'],
+      ...NIGHT_FIXED,
+    ],
+  };
+
+  beforeEach(() => {
+    window.localStorage?.clear();
+    useIslandStore.getState().resetAll(FIXED_NOW);
+  });
+
+  it('preserves Stage A completely unchanged and starts Stage B on Tuesday 2027-01-19', () => {
+    const state = useIslandStore.getState();
+    expect(state.routine.stageAEndDate).toBe('2027-01-18');
+    expect(isStageB('2027-01-18', state.routine.stageAEndDate)).toBe(false);
+    expect(isStageB('2027-01-19', state.routine.stageAEndDate)).toBe(true);
+    expect(getDayOfWeek('2027-01-19')).toBe(2); // Tuesday
+
+    const stageA = state.routine.stageABlocks;
+    expect(stageA).toHaveLength(6);
+    expect(stageA.map((b) => [b.id, b.startTime, b.endTime, b.category])).toEqual([
+      ['ra-1', '07:30', '08:30', 'habit'],
+      ['ra-2', '09:30', '11:30', 'banking'],
+      ['ra-3', '12:00', '13:30', 'research'],
+      ['ra-4', '15:30', '17:00', 'rest'],
+      ['ra-5', '17:30', '19:00', 'career'],
+      ['ra-6', '19:30', '20:00', 'dinner'],
+    ]);
+    expect(STAGE_B_BANKING_SUBJECTS).toEqual([
+      'Quantitative Aptitude',
+      'Reasoning',
+      'English',
+      'Banking Awareness',
+    ]);
+    expect(state.routine.stageBTemplateVersion).toBe(STAGE_B_TEMPLATE_VERSION);
+    expect(state.routine.stageBUpdateAvailable).toBe(false);
+  });
+
+  it('matches every exact slot across all 7 weekday templates (Mon–Sun) with zero conflicts', () => {
+    const store = useIslandStore.getState();
+    const dateByDow: Record<number, string> = {
+      0: '2027-01-24', // Sun
+      1: '2027-01-25', // Mon
+      2: '2027-01-19', // Tue
+      3: '2027-01-20', // Wed
+      4: '2027-01-21', // Thu
+      5: '2027-01-22', // Fri
+      6: '2027-01-23', // Sat
+    };
+
+    for (let dow = 0; dow < 7; dow += 1) {
+      const dateKey = dateByDow[dow];
+      expect(getDayOfWeek(dateKey)).toBe(dow);
+
+      const blocks = store.getTodayRoutineBlocks(dateKey);
+      const actual: ExpectedSlot[] = blocks.map((b) =>
+        b.collegeType
+          ? [b.startTime, b.endTime, b.title, b.category, b.collegeType]
+          : [b.startTime, b.endTime, b.title, b.category]
+      );
+      expect(actual, `Mismatch on dow=${dow} (${dateKey})`).toEqual(EXPECTED_WEEK_SLOTS[dow]);
+
+      // Zero overlaps on every single weekday
+      expect(detectRoutineConflicts(blocks), `Conflicts on dow=${dow}`).toHaveLength(0);
+      expect(store.getTodayRoutineConflicts(dateKey), `Store conflicts on ${dateKey}`).toHaveLength(0);
+
+      // Every day has cybersecurity + TryHackMe and NO General Awareness in titles
+      expect(blocks.some((b) => b.title === 'Cybersecurity Preparation')).toBe(true);
+      expect(blocks.some((b) => b.title === 'TryHackMe Lab')).toBe(true);
+      expect(blocks.some((b) => /general awareness/i.test(b.title))).toBe(false);
+    }
+  });
+
+  it('keeps Monday FAO/CRCAI class strictly 09:00–09:50 and gap 09:50–10:45 separate (non-college)', () => {
+    const monBlocks = useIslandStore.getState().getTodayRoutineBlocks('2027-01-25');
+    const monClass = monBlocks.find((b) => b.startTime === '09:00' && b.endTime === '09:50');
+    const monGap = monBlocks.find((b) => b.startTime === '09:50' && b.endTime === '10:45');
+    const monBuffer = monBlocks.find((b) => b.startTime === '10:45' && b.endTime === '11:00');
+
+    expect(monClass).toBeDefined();
+    expect(monClass?.category).toBe('college');
+    expect(monClass?.collegeType).toBe('class');
+
+    expect(monGap).toBeDefined();
+    expect(monGap?.title).toBe('College Gap — Break / Independent Study');
+    expect(monGap?.category).toBe('other');
+    expect(monGap?.category).not.toBe('research');
+    expect(monGap?.category).not.toBe('college');
+    expect(monGap?.collegeType).toBeUndefined();
+
+    expect(monBuffer).toBeDefined();
+    expect(monBuffer?.title).toBe('Research Attendance Buffer');
+    expect(monBuffer?.category).toBe('other');
+    expect(monBuffer?.collegeType).toBeUndefined();
+  });
+
+  it('removes legacy rb-3 17:15–18:30 SQLiteVerify block and sets exact attendance reminder on every research block', () => {
+    const allStageB = createDefaultStageBBlocks();
+    expect(allStageB.find((b) => b.id === 'rb-3')).toBeUndefined();
+    expect(
+      allStageB.find(
+        (b) =>
+          b.category === 'research' &&
+          b.startTime === '17:15' &&
+          b.endTime === '18:30'
+      )
+    ).toBeUndefined();
+
+    const researchBlocks = allStageB.filter(
+      (b) => b.collegeType === 'research' || b.category === 'research'
+    );
+    expect(researchBlocks.length).toBeGreaterThanOrEqual(17); // 4+4+3+4+2 = 17
+    for (const rb of researchBlocks) {
+      expect(rb.collegeType).toBe('research');
+      expect(rb.category).toBe('research');
+      expect(rb.attendanceReminder).toBe(RESEARCH_ATTENDANCE_REMINDER);
+      expect(rb.attendanceReminder).toBe(
+        'Mark attendance within 15 minutes of the scheduled research start.'
+      );
+    }
+
+    const nonResearchBlocks = allStageB.filter((b) => b.collegeType !== 'research');
+    for (const nr of nonResearchBlocks) {
+      expect(nr.attendanceReminder).toBeUndefined();
+    }
+  });
+
+  it('handles overnight Partner Call (23:00–00:00) and Sleep milestone (00:00) sorting and formatting cleanly', () => {
+    expect(formatTime12h('24:00')).toBe('12:00 AM');
+    expect(formatTime12h('00:00')).toBe('12:00 AM');
+    expect(formatTime12h('23:00')).toBe('11:00 PM');
+
+    const tueBlocks = useIslandStore.getState().getTodayRoutineBlocks('2027-01-19');
+    const dinner = tueBlocks[tueBlocks.length - 3];
+    const partnerCall = tueBlocks[tueBlocks.length - 2];
+    const sleep = tueBlocks[tueBlocks.length - 1];
+
+    expect(dinner.title).toBe('Dinner + Miscellaneous Work');
+    expect(partnerCall.title).toBe('Partner Call');
+    expect(partnerCall.startTime).toBe('23:00');
+    expect(partnerCall.endTime).toBe('00:00');
+    expect(partnerCall.isOvernight).toBe(true);
+    expect(getRoutineBlockSpan(partnerCall)).toEqual({ startMin: 1380, endMin: 1440 });
+
+    expect(sleep.title).toBe('Sleep');
+    expect(sleep.startTime).toBe('00:00');
+    expect(sleep.endTime).toBe('00:00');
+    expect(sleep.isMilestone).toBe(true);
+    expect(sleep.isOvernight).toBe(true);
+    expect(getRoutineBlockSpan(sleep)).toEqual({ startMin: 1440, endMin: 1440 });
+
+    expect(compareRoutineBlocks(tueBlocks[0], partnerCall)).toBeLessThan(0);
+    expect(compareRoutineBlocks(partnerCall, sleep)).toBeLessThan(0);
+    expect(detectRoutineConflicts([dinner, partnerCall, sleep])).toHaveLength(0);
+  });
+
+  it('maps Jan 19–31, 2027 (incl. editable Jan 26) and subsequent months cleanly', () => {
+    const store = useIslandStore.getState();
+    const expectedJan: Array<[string, number, string]> = [
+      ['2027-01-19', 2, 'COLLEGE — FAO/CRCAI Class'], // Tue
+      ['2027-01-20', 3, 'Reasoning Preparation'], // Wed
+      ['2027-01-21', 4, 'Quant Preparation'], // Thu
+      ['2027-01-22', 5, 'English Preparation'], // Fri
+      ['2027-01-23', 6, 'COLLEGE — Seminar'], // Sat
+      ['2027-01-24', 0, 'Bath + Lunch'], // Sun
+      ['2027-01-25', 1, 'College Gap — Break / Independent Study'], // Mon
+      ['2027-01-26', 2, 'COLLEGE — FAO/CRCAI Class'], // Tue (editable, NOT holiday)
+      ['2027-01-27', 3, 'Reasoning Preparation'], // Wed
+      ['2027-01-28', 4, 'Quant Preparation'], // Thu
+      ['2027-01-29', 5, 'English Preparation'], // Fri
+      ['2027-01-30', 6, 'COLLEGE — Seminar'], // Sat
+      ['2027-01-31', 0, 'Bath + Lunch'], // Sun
+    ];
+
+    for (const [dateKey, dow, sentinelTitle] of expectedJan) {
+      expect(getDayOfWeek(dateKey)).toBe(dow);
+      const blocks = store.getTodayRoutineBlocks(dateKey);
+      expect(blocks.some((b) => b.title === sentinelTitle), `Missing on ${dateKey}`).toBe(true);
+      expect(blocks.some((b) => /holiday/i.test(b.title))).toBe(false);
+    }
+
+    // Subsequent months resolve cleanly
+    expect(getDayOfWeek('2027-02-01')).toBe(1); // Mon
+    expect(
+      store.getTodayRoutineBlocks('2027-02-01').some((b) => b.title === 'Travel to College')
+    ).toBe(true);
+    expect(getDayOfWeek('2027-03-06')).toBe(6); // Sat
+    expect(
+      store.getTodayRoutineBlocks('2027-03-06').filter((b) => b.collegeType === 'seminar')
+    ).toHaveLength(3);
+  });
+
+  it('safely migrates legacy default Stage B, protects customised Stage B, and runs only once', () => {
+    expect(isLegacyDefaultStageBBlocks(LEGACY_STAGE_B_BLOCKS)).toBe(true);
+
+    // 1. Legacy default 6-block Stage B -> upgrades cleanly & preserves all other user data
+    const stageAOriginal = createDefaultStageABlocks();
+    const legacyPayload = {
+      schemaVersion: 2,
+      profile: { name: 'Shayan Legacy' },
+      progression: { xp: 4200, level: 5 },
+      goals: [{ id: 'g-1', title: 'Keep This Goal', category: 'School', icon: '🎯', deadline: '2027-12-31', measureMode: 'steps', steps: [], numberTarget: { have: 0, goal: 1, unit: 'x' }, visual: 'mountain', why: 'Test' }],
+      habits: [{ id: 'h-1', name: 'Keep Habit', icon: '✅', color: '#4fc1b2', rewardIcon: '✨', buildingId: 'home', mode: 'check', target: 1, unit: 'done', step: 1, streak: 7 }],
+      journal: [{ id: 'j-1', dateKey: '2027-01-02', title: 'Keep Journal', body: 'Preserved journal entry', mood: 4, tags: ['prep'], createdAt: 1000, updatedAt: 1000 }],
+      today: { dateKey: '2027-01-02', mood: 4, water: 5, sleep: 7.5, top3: [{ id: 't1', text: 'Keep task', done: false }, { id: 't2', text: '', done: false }, { id: 't3', text: '', done: false }] },
+      buildingData: { savedAmount: 12500, saveGoal: 50000 },
+      settings: { themeMode: 'day' },
+      routine: {
+        stageAEndDate: '2027-01-18',
+        stageABlocks: stageAOriginal,
+        stageBBlocks: LEGACY_STAGE_B_BLOCKS,
+        overridesByDate: {},
+      },
+    };
+
+    const migratedDefault = migrateIslandState(legacyPayload, FIXED_NOW);
+    expect(migratedDefault.routine.stageBTemplateVersion).toBe(STAGE_B_TEMPLATE_VERSION);
+    expect(migratedDefault.routine.stageBUpdateAvailable).toBe(false);
+    expect(migratedDefault.routine.stageBBlocks.length).toBeGreaterThan(100);
+    expect(migratedDefault.routine.stageBBlocks.find((b) => b.id === 'rb-3')).toBeUndefined();
+    expect(migratedDefault.routine.stageABlocks).toEqual(stageAOriginal);
+    expect(migratedDefault.progression.xp).toBe(4200);
+    expect(migratedDefault.goals[0].title).toBe('Keep This Goal');
+    expect(migratedDefault.habits[0].name).toBe('Keep Habit');
+    expect(migratedDefault.journal[0].body).toBe('Preserved journal entry');
+    expect(migratedDefault.today.mood).toBe(4);
+    expect(migratedDefault.buildingData.savedAmount).toBe(12500);
+    expect(migratedDefault.settings.themeMode).toBe('day');
+
+    // 2. Customised Stage B -> NOT silently overwritten, offers explicit banner flag
+    const customBlocks: RoutineBlock[] = [
+      ...LEGACY_STAGE_B_BLOCKS.slice(0, 5),
+      {
+        id: 'rb-6',
+        title: 'Custom Evening Robotics Lab',
+        startTime: '20:30',
+        endTime: '22:00',
+        category: 'career',
+        editable: true,
+      },
+    ];
+    expect(isLegacyDefaultStageBBlocks(customBlocks)).toBe(false);
+
+    const customPayload = {
+      ...legacyPayload,
+      routine: {
+        stageAEndDate: '2027-01-18',
+        stageABlocks: stageAOriginal,
+        stageBBlocks: customBlocks,
+        overridesByDate: {},
+      },
+    };
+    const migratedCustom = migrateIslandState(customPayload, FIXED_NOW);
+    expect(migratedCustom.routine.stageBTemplateVersion).toBe(STAGE_B_TEMPLATE_VERSION);
+    expect(migratedCustom.routine.stageBUpdateAvailable).toBe(true);
+    expect(migratedCustom.routine.stageBBlocks).toEqual(customBlocks);
+
+    // 3. Re-running migration on already-v2 state does NOT re-trigger or overwrite
+    const rerunCustom = migrateIslandState(
+      {
+        ...migratedCustom,
+        routine: {
+          ...migratedCustom.routine,
+          stageBUpdateAvailable: false,
+        },
+      },
+      FIXED_NOW
+    );
+    expect(rerunCustom.routine.stageBTemplateVersion).toBe(STAGE_B_TEMPLATE_VERSION);
+    expect(rerunCustom.routine.stageBUpdateAvailable).toBe(false);
+    expect(rerunCustom.routine.stageBBlocks).toEqual(customBlocks);
+
+    // 4. Store actions: dismissStageBUpdate & applyUpdatedStageBTemplate
+    window.localStorage.setItem(STORAGE_KEYS.PRIMARY, JSON.stringify(migratedCustom));
+    useIslandStore.getState().hydrateStore(FIXED_NOW);
+    expect(useIslandStore.getState().routine.stageBUpdateAvailable).toBe(true);
+
+    useIslandStore.getState().dismissStageBUpdate();
+    expect(useIslandStore.getState().routine.stageBUpdateAvailable).toBe(false);
+    expect(useIslandStore.getState().routine.stageBBlocks).toEqual(customBlocks);
+
+    useIslandStore.getState().applyUpdatedStageBTemplate();
+    expect(useIslandStore.getState().routine.stageBUpdateAvailable).toBe(false);
+    expect(useIslandStore.getState().routine.stageBTemplateVersion).toBe(STAGE_B_TEMPLATE_VERSION);
+    expect(useIslandStore.getState().routine.stageBBlocks.length).toBeGreaterThan(100);
+    expect(
+      useIslandStore
+        .getState()
+        .routine.stageBBlocks.some((b) => b.title === 'Custom Evening Robotics Lab')
+    ).toBe(false);
   });
 });
